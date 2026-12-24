@@ -2,10 +2,7 @@ package com.flowdm.app.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
@@ -32,6 +27,8 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,14 +38,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flowdm.app.data.TaskState
 import com.flowdm.app.data.UploadFile
 import com.flowdm.app.data.UploadJob
@@ -65,13 +57,22 @@ fun UploadScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
     }
 
     val activeJobs = jobs.count { it.isActive }
+    val statusContainer = if (activeJobs > 0) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val statusContent = if (activeJobs > 0) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { UploadHeader(activeJobs) }
         item {
             UploadPickerCard(onPick = { picker.launch(arrayOf("*/*")) })
         }
@@ -87,7 +88,8 @@ fun UploadScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                         jobs.isNotEmpty() -> "${jobs.size} job${if (jobs.size == 1) "" else "s"}"
                         else -> "Idle"
                     },
-                    color = if (activeJobs > 0) FlowTeal else MaterialTheme.colorScheme.onSurfaceVariant
+                    containerColor = statusContainer,
+                    contentColor = statusContent
                 )
             }
         }
@@ -116,91 +118,47 @@ fun UploadScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun UploadHeader(activeJobs: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(listOf(FlowBlue, FlowTeal))),
-            contentAlignment = Alignment.Center
+private fun UploadPickerCard(onPick: () -> Unit) {
+    SectionCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            "Upload to Gofile",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "FlowDM creates a fresh public Gofile folder for each batch, uploads every file anonymously in the background, and gives you a link to share. No account is required.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(12.dp))
+        Button(
+            onClick = onPick,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Icon(
                 Icons.Rounded.CloudUpload,
                 contentDescription = null,
-                tint = InkOnAccent,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(ButtonDefaults.IconSize)
             )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Choose files")
         }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text("Upload", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.Link,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(6.dp))
             Text(
-                "Anonymous Gofile uploader",
+                "Anyone with the link can download. Uploads keep running while you switch apps.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
             )
-        }
-        StatusPill(
-            text = if (activeJobs > 0) "$activeJobs uploading" else "Ready",
-            color = if (activeJobs > 0) FlowBlue else FlowMint
-        )
-    }
-}
-
-@Composable
-private fun UploadPickerCard(onPick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFF0B4A6F), Color(0xFF0E5F63), Color(0xFF172554))
-                )
-            )
-            .padding(18.dp)
-    ) {
-        Column {
-            Text(
-                "Pick files.\nShare one link.",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-                lineHeight = 36.sp
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "FlowDM creates a fresh public Gofile folder for each batch, uploads every file in the background, retries if the connection drops, and hands you the share link.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xBFFFFFFF),
-                lineHeight = 20.sp
-            )
-            Spacer(Modifier.height(16.dp))
-            GradientButton(
-                text = "Choose files",
-                onClick = onPick,
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.CloudUpload
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Rounded.Link,
-                    contentDescription = null,
-                    tint = Color(0xCCFFFFFF),
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    "Anyone with the link can download. Keep going when you switch apps.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xBFFFFFFF),
-                    lineHeight = 16.sp
-                )
-            }
         }
     }
 }
@@ -215,40 +173,23 @@ private fun UploadJobCard(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit
 ) {
-    val statusColor = when (job.state) {
-        TaskState.QUEUED, TaskState.PAUSED -> FlowGold
-        TaskState.RUNNING -> FlowBlue
-        TaskState.COMPLETED -> FlowMint
-        TaskState.FAILED -> FlowRose
-        TaskState.CANCELLED -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val (statusContainer, statusContent) = taskStatusColors(job.state)
     val statusText = when (job.state) {
         TaskState.QUEUED -> "Queued"
         TaskState.RUNNING -> "Uploading"
         TaskState.PAUSED -> "Paused"
         TaskState.COMPLETED -> "Ready to share"
-        TaskState.FAILED -> "Needs attention"
+        TaskState.FAILED -> "Failed"
         TaskState.CANCELLED -> "Cancelled"
     }
     val link = job.shareLink
     val active = job.isActive
 
-    FlowCard(modifier = Modifier.fillMaxWidth()) {
+    SectionCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-                modifier = Modifier.size(42.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (job.state == TaskState.COMPLETED) Icons.Rounded.Link else Icons.Rounded.CloudUpload,
-                        contentDescription = null,
-                        tint = FlowBlue,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-            }
+            IconContainer(
+                icon = if (job.state == TaskState.COMPLETED) Icons.Rounded.Link else Icons.Rounded.CloudUpload
+            )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -258,7 +199,7 @@ private fun UploadJobCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(2.dp))
                 val summary = buildString {
                     append("${job.completedCount}/${job.files.size} file${if (job.files.size == 1) "" else "s"} done")
                     if (job.totalBytes > 0L) {
@@ -274,15 +215,19 @@ private fun UploadJobCard(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            StatusPill(statusText, statusColor)
+            StatusPill(
+                text = statusText,
+                containerColor = statusContainer,
+                contentColor = statusContent
+            )
         }
 
         Spacer(Modifier.height(12.dp))
-        FlowProgress(
+        ProgressBar(
             progress = job.progress,
             indeterminate = job.state == TaskState.RUNNING && job.files.any { it.state == TaskState.RUNNING && it.size <= 0L },
-            modifier = Modifier.fillMaxWidth().height(7.dp),
-            color = FlowBlue
+            modifier = Modifier.fillMaxWidth(),
+            color = if (job.state == TaskState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
         )
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -308,8 +253,7 @@ private fun UploadJobCard(
                 Text(
                     "${(job.progress * 100f).toInt()}%",
                     style = MaterialTheme.typography.labelMedium,
-                    color = FlowBlue,
-                    fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -327,8 +271,7 @@ private fun UploadJobCard(
                 Text(
                     job.error,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    lineHeight = 17.sp
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }
@@ -336,23 +279,21 @@ private fun UploadJobCard(
         if (!link.isNullOrBlank()) {
             Spacer(Modifier.height(12.dp))
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
                         if (job.files.size > 1) "Folder share link" else "File share link",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelMedium
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         link,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -361,9 +302,7 @@ private fun UploadJobCard(
                         ActionChip(
                             icon = Icons.Rounded.ContentCopy,
                             label = "Copy link",
-                            onClick = { onCopy(link) },
-                            container = FlowTeal.copy(alpha = 0.18f),
-                            contentColor = MaterialTheme.colorScheme.primary
+                            onClick = { onCopy(link) }
                         )
                         ActionChip(
                             icon = Icons.Rounded.Share,
@@ -394,9 +333,7 @@ private fun UploadJobCard(
                     ActionChip(
                         icon = Icons.Rounded.PlayArrow,
                         label = "Resume",
-                        onClick = onResume,
-                        container = FlowTeal.copy(alpha = 0.18f),
-                        contentColor = MaterialTheme.colorScheme.primary
+                        onClick = onResume
                     )
                     Spacer(Modifier.weight(1f))
                     IconAction(Icons.Rounded.DeleteOutline, "Remove upload job", onRemove)
@@ -405,9 +342,7 @@ private fun UploadJobCard(
                     ActionChip(
                         icon = Icons.Rounded.Refresh,
                         label = "Retry",
-                        onClick = onRetry,
-                        container = FlowTeal.copy(alpha = 0.18f),
-                        contentColor = MaterialTheme.colorScheme.primary
+                        onClick = onRetry
                     )
                     Spacer(Modifier.weight(1f))
                     IconAction(Icons.Rounded.DeleteOutline, "Remove upload job", onRemove)
@@ -430,7 +365,7 @@ private fun JobFileList(files: List<UploadFile>) {
                     Icons.Rounded.InsertDriveFile,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -441,30 +376,30 @@ private fun JobFileList(files: List<UploadFile>) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(3.dp))
-                    val barColor = when (file.state) {
-                        TaskState.COMPLETED -> FlowMint
-                        TaskState.FAILED -> FlowRose
-                        else -> FlowBlue
-                    }
-                    FlowProgress(
+                    Spacer(Modifier.height(4.dp))
+                    ProgressBar(
                         progress = file.progress,
                         indeterminate = file.state == TaskState.RUNNING && file.size <= 0L,
-                        modifier = Modifier.fillMaxWidth().height(4.dp),
-                        color = barColor
+                        modifier = Modifier.fillMaxWidth(),
+                        color = if (file.state == TaskState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     val (label, color) = when (file.state) {
                         TaskState.QUEUED -> "Queued" to MaterialTheme.colorScheme.onSurfaceVariant
-                        TaskState.RUNNING -> if (file.retries > 0) "Retry ${file.retries}/3" to FlowGold else "Uploading" to FlowBlue
-                        TaskState.PAUSED -> "Paused" to FlowGold
-                        TaskState.COMPLETED -> "Done" to FlowMint
-                        TaskState.FAILED -> "Failed" to FlowRose
+                        TaskState.RUNNING -> (if (file.retries > 0) "Retry ${file.retries}/3" else "Uploading") to MaterialTheme.colorScheme.primary
+                        TaskState.PAUSED -> "Paused" to MaterialTheme.colorScheme.onSurfaceVariant
+                        TaskState.COMPLETED -> "Done" to MaterialTheme.colorScheme.primary
+                        TaskState.FAILED -> "Failed" to MaterialTheme.colorScheme.error
                         TaskState.CANCELLED -> "Cancelled" to MaterialTheme.colorScheme.onSurfaceVariant
                     }
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = color,
+                        maxLines = 1
+                    )
                     Text(
                         if (file.size > 0L) Formatters.formatBytes(file.size) else "Unknown size",
                         style = MaterialTheme.typography.labelSmall,
@@ -478,8 +413,7 @@ private fun JobFileList(files: List<UploadFile>) {
                     file.error,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
-                    lineHeight = 15.sp,
-                    modifier = Modifier.padding(start = 24.dp, top = 2.dp)
+                    modifier = Modifier.padding(start = 26.dp, top = 2.dp)
                 )
             }
         }

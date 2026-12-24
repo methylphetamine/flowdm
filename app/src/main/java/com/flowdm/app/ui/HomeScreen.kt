@@ -3,10 +3,7 @@ package com.flowdm.app.ui
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -36,37 +31,33 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flowdm.app.data.DownloadItem
 import com.flowdm.app.data.TaskState
 import com.flowdm.app.util.Formatters
@@ -116,12 +107,11 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { HomeHeader(activeCount) }
         item {
-            HeroCard(
+            DownloadInputCard(
                 input = input,
                 onInputChange = { input = it },
                 resolving = resolving,
@@ -138,8 +128,7 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                 ) {
                     SectionTitle("Download queue", modifier = Modifier.weight(1f))
                     StatusPill(
-                        text = if (activeCount > 0) "$activeCount active" else "${activeItems.size} item${if (activeItems.size == 1) "" else "s"}",
-                        color = if (activeCount > 0) FlowTeal else MaterialTheme.colorScheme.onSurfaceVariant
+                        text = if (activeCount > 0) "$activeCount active" else "${activeItems.size} item${if (activeItems.size == 1) "" else "s"}"
                     )
                 }
             }
@@ -167,7 +156,6 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                     "$completedCount completed file${if (completedCount == 1) "" else "s"} saved in Downloads/FlowDM — find them in the Library tab.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 17.sp,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
@@ -179,13 +167,14 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
         var password by remember(request.code) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { vm.dismissPasswordDialog() },
-            icon = { Icon(Icons.Rounded.Lock, contentDescription = null, tint = FlowTeal) },
+            icon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
             title = { Text("Password-protected folder") },
             text = {
                 Column {
                     Text(
                         if (request.wrong) "That password wasn't right. Try again."
                         else "Enter the password to unlock this Gofile folder.",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = if (request.wrong) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(12.dp))
@@ -224,133 +213,75 @@ fun HomeScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HomeHeader(activeCount: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(listOf(FlowTeal, FlowBlue))),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.Download, contentDescription = null, tint = InkOnAccent, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text("FlowDM", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
-            Text(
-                "Gofile downloads & anonymous uploads",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        StatusPill(
-            text = if (activeCount > 0) "$activeCount running" else "Ready",
-            color = if (activeCount > 0) FlowTeal else FlowMint
-        )
-    }
-}
-
-@Composable
-private fun HeroCard(
+private fun DownloadInputCard(
     input: String,
     onInputChange: (String) -> Unit,
     resolving: Boolean,
     onSubmit: () -> Unit,
     onPaste: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFF0B5F66), Color(0xFF0B3B5C), Color(0xFF141B3C))
-                )
-            )
-            .padding(18.dp)
-    ) {
-        Column {
-            Text(
-                "Drop a link.\nGet the files.",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-                lineHeight = 36.sp
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Paste a Gofile folder or file link, share code, or direct URL. FlowDM resolves nested folders and downloads everything into Downloads/FlowDM.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xBFFFFFFF),
-                lineHeight = 20.sp
-            )
-            Spacer(Modifier.height(16.dp))
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0x1FFFFFFF),
-                border = BorderStroke(1.dp, Color(0x36FFFFFF)),
-                modifier = Modifier.fillMaxWidth()
+    SectionCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            "Download from Gofile",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Paste a Gofile folder or file link, an 8-character share code, or any direct file URL. Folders and nested folders are unpacked automatically into Downloads/FlowDM.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = input,
+            onValueChange = onInputChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("https://gofile.io/d/… or share code") },
+            leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
+            singleLine = true,
+            enabled = !resolving,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, keyboardType = KeyboardType.Uri),
+            keyboardActions = KeyboardActions(onGo = { onSubmit() })
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Button(
+                onClick = onSubmit,
+                enabled = !resolving,
+                modifier = Modifier.weight(1f)
             ) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = onInputChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("https://gofile.io/d/… or 8-char code") },
-                    leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
-                    singleLine = true,
-                    enabled = !resolving,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, keyboardType = KeyboardType.Uri),
-                    keyboardActions = KeyboardActions(onGo = { onSubmit() }),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent,
-                        disabledBorderColor = Color.Transparent,
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        disabledContainerColor = Color.Transparent,
-                        cursorColor = FlowTeal,
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        disabledTextColor = Color(0x99FFFFFF),
-                        focusedPlaceholderColor = Color(0x99FFFFFF),
-                        unfocusedPlaceholderColor = Color(0x99FFFFFF),
-                        focusedLeadingIconColor = FlowTeal,
-                        unfocusedLeadingIconColor = Color(0xBFFFFFFF)
+                if (resolving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                        strokeWidth = 2.dp,
+                        color = LocalContentColor.current
                     )
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GradientButton(
-                    text = if (resolving) "Resolving Gofile…" else "Download now",
-                    onClick = onSubmit,
-                    modifier = Modifier.weight(1f),
-                    enabled = !resolving,
-                    loading = resolving,
-                    icon = Icons.Rounded.Download
-                )
-                Spacer(Modifier.width(10.dp))
-                FilledTonalButton(
-                    onClick = onPaste,
-                    enabled = !resolving,
-                    modifier = Modifier.height(52.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = Color(0x2EFFFFFF),
-                        contentColor = Color.White,
-                        disabledContainerColor = Color(0x18FFFFFF),
-                        disabledContentColor = Color(0x88FFFFFF)
+                } else {
+                    Icon(
+                        Icons.Rounded.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize)
                     )
-                ) {
-                    Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(19.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Paste", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(if (resolving) "Resolving…" else "Download")
+            }
+            FilledTonalButton(
+                onClick = onPaste,
+                enabled = !resolving
+            ) {
+                Icon(
+                    Icons.Rounded.ContentPaste,
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize)
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text("Paste")
             }
         }
     }
@@ -360,28 +291,43 @@ private fun HeroCard(
 private fun StatsRow(activeCount: Int, completedCount: Int, savedBytes: Long) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        StatCard("Active", activeCount.toString(), FlowTeal, Modifier.weight(1f))
-        StatCard("Saved", completedCount.toString(), FlowMint, Modifier.weight(1f))
-        StatCard("Downloaded", if (savedBytes > 0L) Formatters.formatBytes(savedBytes) else "0 B", FlowBlue, Modifier.weight(1f))
+        StatCard(
+            label = "Active",
+            value = activeCount.toString(),
+            valueColor = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        StatCard(
+            label = "Saved",
+            value = completedCount.toString(),
+            valueColor = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.weight(1f)
+        )
+        StatCard(
+            label = "Downloaded",
+            value = if (savedBytes > 0L) Formatters.formatBytes(savedBytes) else "0 B",
+            valueColor = MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
 @Composable
-private fun StatCard(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
-    FlowCard(modifier = modifier, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
+private fun StatCard(label: String, value: String, valueColor: Color, modifier: Modifier = Modifier) {
+    SectionCard(modifier = modifier, contentPadding = PaddingValues(12.dp)) {
         Text(
             value,
             style = MaterialTheme.typography.titleMedium,
-            color = accent,
+            color = valueColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(2.dp))
         Text(
             label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
@@ -396,33 +342,21 @@ private fun DownloadCard(
     onRetry: () -> Unit,
     onRemove: () -> Unit
 ) {
-    val (statusText, statusColor) = when (item.state) {
-        TaskState.QUEUED -> "Queued" to FlowGold
-        TaskState.RUNNING -> "Downloading" to FlowTeal
-        TaskState.PAUSED -> "Paused" to FlowGold
-        TaskState.FAILED -> "Failed" to FlowRose
-        TaskState.COMPLETED -> "Saved" to FlowMint
-        TaskState.CANCELLED -> "Cancelled" to MaterialTheme.colorScheme.onSurfaceVariant
+    val (statusContainer, statusContent) = taskStatusColors(item.state)
+    val statusText = when (item.state) {
+        TaskState.QUEUED -> "Queued"
+        TaskState.RUNNING -> "Downloading"
+        TaskState.PAUSED -> "Paused"
+        TaskState.FAILED -> "Failed"
+        TaskState.COMPLETED -> "Saved"
+        TaskState.CANCELLED -> "Cancelled"
     }
     val active = item.state == TaskState.RUNNING || item.state == TaskState.QUEUED
     val location = "Downloads/FlowDM/" + item.relativeDir.trim('/').let { if (it.isEmpty()) "" else "$it/" }
 
-    FlowCard(modifier = Modifier.fillMaxWidth()) {
+    SectionCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-                modifier = Modifier.size(42.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Rounded.InsertDriveFile,
-                        contentDescription = null,
-                        tint = FlowTeal,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-            }
+            IconContainer(Icons.Rounded.InsertDriveFile)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -432,7 +366,7 @@ private fun DownloadCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     location,
                     style = MaterialTheme.typography.bodySmall,
@@ -442,14 +376,18 @@ private fun DownloadCard(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            StatusPill(statusText, statusColor)
+            StatusPill(
+                text = statusText,
+                containerColor = statusContainer,
+                contentColor = statusContent
+            )
         }
 
         Spacer(Modifier.height(12.dp))
-        FlowProgress(
+        ProgressBar(
             progress = item.progress,
             indeterminate = (item.state == TaskState.RUNNING || item.state == TaskState.QUEUED) && item.size <= 0L,
-            modifier = Modifier.fillMaxWidth().height(7.dp)
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -469,11 +407,11 @@ private fun DownloadCard(
                 overflow = TextOverflow.Ellipsis
             )
             if (item.size > 0L && active) {
+                Spacer(Modifier.width(8.dp))
                 Text(
                     "${(item.progress * 100f).toInt()}%",
                     style = MaterialTheme.typography.labelMedium,
-                    color = FlowTeal,
-                    fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -491,8 +429,7 @@ private fun DownloadCard(
                 Text(
                     item.error,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    lineHeight = 17.sp
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }
@@ -503,7 +440,7 @@ private fun DownloadCard(
                 TaskState.RUNNING, TaskState.QUEUED -> {
                     Text(
                         if (item.state == TaskState.QUEUED) "Queued for download" else "Background service active",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
@@ -512,12 +449,12 @@ private fun DownloadCard(
                     IconAction(Icons.Rounded.Close, "Cancel download", onRemove)
                 }
                 TaskState.PAUSED -> {
-                    ActionChip(Icons.Rounded.PlayArrow, "Resume", onResume, container = FlowTeal.copy(alpha = 0.18f), contentColor = MaterialTheme.colorScheme.primary)
+                    ActionChip(Icons.Rounded.PlayArrow, "Resume", onResume)
                     Spacer(Modifier.weight(1f))
                     IconAction(Icons.Rounded.DeleteOutline, "Remove download", onRemove)
                 }
                 TaskState.FAILED -> {
-                    ActionChip(Icons.Rounded.Refresh, "Retry", onRetry, container = FlowTeal.copy(alpha = 0.18f), contentColor = MaterialTheme.colorScheme.primary)
+                    ActionChip(Icons.Rounded.Refresh, "Retry", onRetry)
                     Spacer(Modifier.weight(1f))
                     IconAction(Icons.Rounded.DeleteOutline, "Remove download", onRemove)
                 }

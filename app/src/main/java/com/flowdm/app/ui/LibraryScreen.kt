@@ -1,8 +1,6 @@
 package com.flowdm.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,19 +13,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DownloadDone
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.InsertDriveFile
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,14 +30,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flowdm.app.data.DownloadItem
 import com.flowdm.app.data.TaskState
 import com.flowdm.app.util.Formatters
@@ -58,10 +48,9 @@ fun LibraryScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { LibraryHeader(completed.size, totalBytes) }
         if (completed.isEmpty()) {
             item {
                 EmptyState(
@@ -79,12 +68,22 @@ fun LibraryScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SectionTitle(
-                        "${completed.size} saved file${if (completed.size == 1) "" else "s"}",
-                        modifier = Modifier.weight(1f)
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "${completed.size} saved file${if (completed.size == 1) "" else "s"}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (totalBytes > 0L) {
+                            Text(
+                                Formatters.formatBytes(totalBytes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     TextButton(onClick = { vm.clearCompletedDownloads() }) {
-                        Text("Clear list", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Clear list")
                     }
                 }
             }
@@ -98,17 +97,16 @@ fun LibraryScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
             item {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                 ) {
                     Text(
                         "Files live in Downloads/FlowDM. Clearing the list doesn't delete them.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 17.sp,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = { openSystemDownloads(context) }) {
-                        Text("Open folder", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Open folder")
                     }
                 }
             }
@@ -117,89 +115,34 @@ fun LibraryScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun LibraryHeader(count: Int, totalBytes: Long) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(listOf(FlowMint, FlowTeal))),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Rounded.Folder,
-                contentDescription = null,
-                tint = InkOnAccent,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text("Library", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
-            Text(
-                when {
-                    count == 0 -> "Completed downloads appear here"
-                    totalBytes > 0L -> "$count file${if (count == 1) "" else "s"} • ${Formatters.formatBytes(totalBytes)}"
-                    else -> "$count file${if (count == 1) "" else "s"} saved"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        StatusPill(
-            text = "Downloads/FlowDM",
-            color = FlowTeal
-        )
-    }
-}
-
-@Composable
 private fun LibraryLocationCard(onOpenDownloads: () -> Unit) {
-    FlowCard(modifier = Modifier.fillMaxWidth()) {
+    SectionCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
-                modifier = Modifier.size(40.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Rounded.FolderOpen,
-                        contentDescription = null,
-                        tint = FlowTeal,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-            }
+            IconContainer(Icons.Rounded.FolderOpen)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Where files are saved",
+                    "Storage location",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "Download/FlowDM — nested Gofile folders keep their structure.",
+                    "Files are saved to Downloads/FlowDM. Nested Gofile folders keep their structure.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 17.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         Spacer(Modifier.height(12.dp))
-        FilledTonalButton(
-            onClick = onOpenDownloads,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.height(42.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp)
-        ) {
-            Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Open Downloads", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        FilledTonalButton(onClick = onOpenDownloads) {
+            Icon(
+                Icons.Rounded.FolderOpen,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize)
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Open Downloads")
         }
     }
 }
@@ -213,22 +156,9 @@ private fun LibraryCard(
     val folderPath = "Downloads/FlowDM/" + item.relativeDir.trim('/').let { if (it.isEmpty()) "" else "$it/" }
     val savedAt = item.completedAt?.let { Formatters.formatDate(it) }
 
-    FlowCard(modifier = Modifier.fillMaxWidth()) {
+    SectionCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
-            Surface(
-                shape = CircleShape,
-                color = FlowMint.copy(alpha = 0.16f),
-                modifier = Modifier.size(42.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Rounded.InsertDriveFile,
-                        contentDescription = null,
-                        tint = FlowMint,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-            }
+            IconContainer(Icons.Rounded.InsertDriveFile)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -238,7 +168,7 @@ private fun LibraryCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     folderPath,
                     style = MaterialTheme.typography.bodySmall,
@@ -251,10 +181,10 @@ private fun LibraryCard(
                     Icon(
                         Icons.Rounded.DownloadDone,
                         contentDescription = null,
-                        tint = FlowMint,
-                        modifier = Modifier.size(15.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(Modifier.width(5.dp))
+                    Spacer(Modifier.width(6.dp))
                     val meta = buildString {
                         if (item.size > 0L) append(Formatters.formatBytes(item.size))
                         if (savedAt != null) {
@@ -278,12 +208,14 @@ private fun LibraryCard(
             )
         }
         Spacer(Modifier.height(12.dp))
-        ActionChip(
-            icon = Icons.Rounded.OpenInNew,
-            label = "Open file",
-            onClick = onOpen,
-            container = FlowTeal.copy(alpha = 0.18f),
-            contentColor = MaterialTheme.colorScheme.primary
-        )
+        FilledTonalButton(onClick = onOpen) {
+            Icon(
+                Icons.AutoMirrored.Rounded.OpenInNew,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize)
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text("Open file")
+        }
     }
 }
