@@ -1,0 +1,2 @@
+-keep class org.mozilla.javascript.** { *; }
+-dontwarn org.mozilla.javascript.**
