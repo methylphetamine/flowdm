@@ -48,7 +48,10 @@ private val FlowTabs = listOf(
 )
 
 @Composable
-fun FlowDmRoot() {
+fun FlowDmRoot(
+    incomingLink: String? = null,
+    onIncomingLinkConsumed: () -> Unit = {}
+) {
     val vm: MainViewModel = viewModel()
     val context = LocalContext.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -77,6 +80,15 @@ fun FlowDmRoot() {
                     duration = SnackbarDuration.Short
                 )
             }
+        }
+    }
+
+    LaunchedEffect(incomingLink) {
+        val link = incomingLink
+        if (!link.isNullOrBlank()) {
+            selectedTab = 0
+            vm.openIncomingLink(link)
+            onIncomingLinkConsumed()
         }
     }
 

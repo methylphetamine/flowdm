@@ -116,6 +116,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Handles a gofile.io link opened from another app and starts downloading right away. */
+    fun openIncomingLink(raw: String) {
+        if (_resolving.value) {
+            graph.events.tryEmit("Still resolving a link. Open the Gofile link again in a moment.")
+            return
+        }
+        submitInput(raw)
+    }
+
     fun submitPassword(password: String) {
         if (_resolving.value) return
         val request = _passwordRequest.value ?: return

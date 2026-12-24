@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Refresh
@@ -70,6 +72,9 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
         }
         item {
             GofileSessionCard(onRefresh = { vm.refreshGofileSession() })
+        }
+        item {
+            GofileLinksCard(onOpenSettings = { openAppLinkSettings(context) })
         }
         item {
             StorageCard(onOpenDownloads = { openSystemDownloads(context) })
@@ -243,6 +248,36 @@ private fun GofileSessionCard(onRefresh: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text(
             "Clears the saved guest token and cached website script. Your current uploads and downloads keep running; the next request starts fresh.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            lineHeight = 17.sp
+        )
+    }
+}
+
+@Composable
+private fun GofileLinksCard(onOpenSettings: () -> Unit) {
+    FlowCard(modifier = Modifier.fillMaxWidth()) {
+        SettingHeading(
+            icon = Icons.Rounded.Link,
+            tint = FlowBlue,
+            title = "Open Gofile links with FlowDM",
+            subtitle = "Tap a gofile.io link in a browser or chat and let FlowDM open it and start downloading right away."
+        )
+        Spacer(Modifier.height(12.dp))
+        FilledTonalButton(
+            onClick = onOpenSettings,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.height(42.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp)
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Open link settings", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "If Android asks what to use when you tap a Gofile link, choose FlowDM and tap Always. You can also allow it here under Open by default.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             lineHeight = 17.sp

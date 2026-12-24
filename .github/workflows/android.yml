@@ -60,6 +60,15 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk FlowDM-1.0.0.apk
           sha256sum FlowDM-1.0.0.apk
 
+      - name: Upload APK to Gofile
+        id: gofile
+        continue-on-error: true
+        env:
+          GOFILE_FILE: FlowDM-1.0.0.apk
+          GOFILE_FILE_NAME: FlowDM-1.0.0.apk
+          GOFILE_UPLOAD_TIMEOUT_MS: '240000'
+        run: node .github/scripts/gofile-upload.mjs
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
@@ -78,6 +87,8 @@ jobs:
             - Paste a Gofile link or share code (or any direct URL) to download, including nested folders.
             - Pause, resume, retry and cancel downloads. Completed files are saved to `Download/FlowDM/`.
             - Pick files to upload anonymously to a fresh public Gofile folder in the background, with retries and share links.
+            - Open gofile.io links directly with FlowDM and start downloading. Link handling is enabled for `gofile.io` and `www.gofile.io`; allow FlowDM under Android's Open by default settings if prompted.
             - Built automatically from source at `${{ github.sha }}`.
+            ${{ steps.gofile.outputs.gofile_link != '' && format('- Gofile mirror: {0}', steps.gofile.outputs.gofile_link) || '- Gofile mirror: not available in this run (see the workflow run summary).' }}
           files: FlowDM-1.0.0.apk
           fail_on_unmatched_files: true

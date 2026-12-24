@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -303,6 +304,27 @@ fun openSystemDownloads(context: Context) {
     } catch (_: Throwable) {
         Toast.makeText(context, "Open your Files app and look in Downloads/FlowDM", Toast.LENGTH_LONG).show()
     }
+}
+
+/** Opens the system screen where FlowDM can be allowed to open gofile.io links by default. */
+fun openAppLinkSettings(context: Context) {
+    val packageUri = Uri.parse("package:${context.packageName}")
+    val candidates = listOf(
+        Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, packageUri),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri)
+    )
+    for (intent in candidates) {
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (_: Throwable) {
+        }
+    }
+    Toast.makeText(
+        context,
+        "Open Android Settings > Apps > FlowDM > Open by default",
+        Toast.LENGTH_LONG
+    ).show()
 }
 
 fun openDownloadedFile(context: Context, item: DownloadItem) {
